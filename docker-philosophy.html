@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Docker Basic Philosophy – Interactive Lesson</title>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#050816;--card:#0c1430cc;--line:#25356b;--tx:#e8eeff;--mu:#9fb0dd;--blue:#4da3ff;--teal:#2dd4bf;--or:#ff9f43;--pu:#a78bfa;--gr:#34d399;--go:#fbbf24}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1b1450 0,transparent 60%),radial-gradient(900px 500px at 0 100%,#062a4a 0,transparent 60%),var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:280px 1fr;gap:18px;padding:18px;max-width:1500px;margin:auto}
+aside{position:sticky;top:12px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 0 40px #4d6bff22;backdrop-filter:blur(8px)}
+aside h1{font-size:17px;margin:0 0 4px;background:linear-gradient(90deg,var(--blue),var(--pu),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+aside p{margin:0 0 12px;color:var(--mu);font-size:12px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:#0a1128;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:9px 10px;cursor:pointer;font:inherit;font-size:13px;transition:.3s}
+.steps button:hover{border-color:var(--blue)}
+.steps .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#16214a;font-weight:700;font-size:12px;transition:.3s}
+.steps .act button{border-color:var(--pu);background:linear-gradient(90deg,#241a5a,#0a1128);box-shadow:0 0 18px #a78bfa55}
+.steps .act .n{background:var(--pu);color:#10062b;box-shadow:0 0 12px var(--pu)}
+.steps .done .n{background:var(--gr);color:#022}
+.steps .done .n::before{content:"✓"}.steps .done .n span{display:none}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.foot{margin-top:14px;font-size:11px;color:var(--mu);text-align:center}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.btn{background:#101a3d;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13px;transition:.25s}
+.btn:hover{border-color:var(--teal);box-shadow:0 0 14px #2dd4bf55}
+.btn.pri{background:linear-gradient(90deg,#5b3df5,#2b7bff);border-color:transparent}
+.badge{margin-left:auto;font-size:12px;color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(8px)}
+.stage{box-shadow:0 0 50px #7c5cff22;position:relative;overflow:hidden}
+.stage svg{width:100%;height:auto;display:block}
+h2.t{margin:0 0 6px;font-size:22px}
+.analogy{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--go);background:#fbbf2410;border-radius:6px;font-size:13px}
+.caps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.cap h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.cap p{margin:0;font-size:13.5px;color:#d3dcf7}
+.cap.w h3{color:var(--go)}
+.cmds{display:grid;gap:10px;margin-top:12px}
+.cmd{background:#050a1c;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cmd .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cmd code{flex:1;min-width:200px;font:13px ui-monospace,Menlo,Consolas,monospace;color:#9ef0c6;overflow-wrap:anywhere}
+.cmd code::before{content:"$ ";color:var(--mu)}
+.cmd small{display:block;color:var(--mu);margin:4px 0}
+.cmd pre{margin:6px 0 0;font:12px ui-monospace,Menlo,monospace;color:#b9c6ee;white-space:pre-wrap;animation:fi .9s .3s both}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+#status{display:none;margin-top:12px}
+#status.on{display:block}
+.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:8px}
+.si{display:flex;gap:8px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;opacity:.4;transition:.4s}
+.si i{width:10px;height:10px;border-radius:50%;background:#44527f}
+.si.on{opacity:1;border-color:var(--gr);box-shadow:0 0 14px #34d39944}.si.on i{background:var(--gr);box-shadow:0 0 8px var(--gr)}
+#pv{display:none;margin-top:14px}#pv.on{display:block;animation:rise 1s both}
+@keyframes rise{from{opacity:0;transform:translateY(30px) scale(.97);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+.what{border-color:var(--go)}
+.what h3{margin:0 0 6px;color:var(--go);letter-spacing:.08em}
+.what ol{margin:0;padding-left:20px;font-size:14px}
+.lbl{display:inline-block;margin:12px 0 8px;font-size:12px;font-weight:700;letter-spacing:.12em;color:#ff6b6b;border:1px solid #ff6b6b66;border-radius:99px;padding:4px 12px}
+.site{background:#000;border-radius:14px;overflow:hidden;border:1px solid #333;color:#fff;font-family:system-ui,sans-serif}
+.nav{display:flex;align-items:center;gap:16px;padding:12px 20px;background:linear-gradient(#000,#000a);flex-wrap:wrap;position:relative;z-index:3}
+.logo{color:#e50914;font-weight:900;font-size:24px;letter-spacing:.04em}
+.nav a{color:#ddd;font-size:13px;cursor:pointer;text-decoration:none;background:none;border:0;font-family:inherit;padding:2px}
+.nav a.cur{color:#fff;font-weight:700}
+.nav .sp{margin-left:auto;display:flex;gap:12px;align-items:center}
+.nav input{width:0;opacity:0;border:1px solid #fff;background:#000;color:#fff;padding:5px 0;transition:.3s;border-radius:4px;font:inherit;font-size:12px}
+.nav input.o{width:140px;opacity:1;padding:5px 8px}
+.ib{background:none;border:0;color:#fff;font-size:17px;cursor:pointer}
+.av{width:28px;height:28px;border-radius:5px;background:linear-gradient(135deg,#3b82f6,#e50914)}
+.hero{position:relative;min-height:340px;margin-top:-52px;padding:110px 28px 40px;background:radial-gradient(circle at 78% 40%,#ff7a18 0,#b3122a 18%,transparent 40%),linear-gradient(120deg,#12002b,#3a0a4a 45%,#0b1f4a);display:flex;align-items:flex-end}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000 2%,transparent 55%),linear-gradient(90deg,#000b,transparent 65%)}
+.hero>div{position:relative;z-index:2;max-width:480px}
+.hero .cat{font-size:11px;letter-spacing:.2em;color:#e50914;font-weight:700}
+.hero h4{font-size:clamp(30px,6vw,54px);margin:4px 0;line-height:1;letter-spacing:.04em}
+.hero p{font-size:13.5px;color:#ddd;margin:8px 0 14px}
+.pb{border:0;border-radius:5px;padding:9px 20px;font-weight:700;cursor:pointer;font:inherit;font-weight:700;margin-right:8px}
+.pb.w{background:#fff;color:#000}.pb.g{background:#6d6d6eb3;color:#fff}
+.rows{padding:0 20px 14px;margin-top:-20px;position:relative;z-index:3}
+.rows h5{margin:16px 0 6px;font-size:16px}
+.rw{position:relative}
+.tr{display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;padding:14px 2px;scrollbar-width:none}
+.tr::-webkit-scrollbar{display:none}
+.arr{position:absolute;top:50%;transform:translateY(-50%);z-index:4;background:#000b;color:#fff;border:0;width:30px;height:70px;cursor:pointer;font-size:20px}
+.arr.l{left:-16px}.arr.r{right:-16px}
+.po{flex:none;width:130px;aspect-ratio:2/3;border-radius:6px;position:relative;overflow:hidden;cursor:pointer;transition:transform .3s,box-shadow .3s;display:flex;align-items:flex-end;border:0;color:#fff;text-align:left;padding:0;font-family:inherit}
+.po:hover,.po:focus-visible{transform:scale(1.15);z-index:5;box-shadow:0 10px 30px #000}
+.po::before{content:"";position:absolute;width:70%;aspect-ratio:1;border-radius:50%;top:12%;right:-15%;background:radial-gradient(circle,#fff8,transparent 65%)}
+.po b{position:relative;display:block;width:100%;padding:24px 8px 8px;font-size:12px;line-height:1.15;background:linear-gradient(0deg,#000d,transparent);letter-spacing:.03em}
+.po .rk{position:absolute;top:2px;left:6px;font-size:44px;font-weight:900;color:#0006;-webkit-text-stroke:2px #fff;line-height:1}
+.po .pl{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;opacity:0;background:#0005;transition:.3s}
+.po:hover .pl{opacity:1}
+.bar{position:absolute;left:0;bottom:0;height:4px;background:#e50914}
+.sfoot{text-align:center;font-size:11px;color:#888;padding:12px;border-top:1px solid #222}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;border:1px solid #e50914;color:#fff;padding:10px 18px;border-radius:10px;z-index:99;display:none;max-width:90vw;font-size:13px}
+.final{margin-top:12px;text-align:center;font-weight:600;border-color:var(--gr);box-shadow:0 0 30px #34d39933}
+.summ{display:none;margin-top:12px;text-align:center}.summ.on{display:block}
+.summ .fl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:13px}
+.summ .fl span{padding:6px 10px;border-radius:99px;border:1px solid;animation:pulse 3s infinite}
+.summ .fl em{color:var(--mu);font-style:normal}
+@keyframes pulse{50%{box-shadow:0 0 14px currentColor}}
+.flowA{animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.float{animation:fl 4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-5px)}}
+svg .node{transition:opacity .8s,transform .8s;opacity:.1;transform-box:fill-box;transform-origin:center}
+svg .node.on{opacity:1}
+svg .pop{transform:scale(.7)}svg .pop.on{transform:none}
+svg text{font-family:system-ui,sans-serif}
+.rm *{animation:none!important;transition:none!important}
+@media(max-width:980px){.app{grid-template-columns:1fr}aside{position:static}.steps{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.caps{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.caps{grid-template-columns:1fr}.po{width:105px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="app">
+<aside><h1>✨ Docker Basic Philosophy</h1><p>An interactive classroom for absolute beginners</p>
+<ol class="steps" id="steps" aria-label="Learning steps"></ol>
+<div class="foot">#Buildwithvinit | cloudmessanger</div></aside>
+<main>
+<div class="ctrl" role="toolbar" aria-label="Lesson controls">
+<button class="btn" id="prev" aria-label="Previous step">◀ Previous</button>
+<button class="btn pri" id="next" aria-label="Next step">Next ▶</button>
+<button class="btn" id="auto" aria-label="Start or pause auto-play" aria-pressed="false">▶ Auto-play</button>
+<button class="btn" id="reset" aria-label="Reset lesson">↺ Reset</button>
+<span class="badge" id="badge"></span></div>
+<h2 class="t" id="title"></h2>
+<div class="card stage"><svg id="svg" viewBox="0 0 1100 620" role="img" aria-label="Animated Docker architecture diagram">
+<defs>
+<filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c9d6ff"/></marker>
+<linearGradient id="gi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".35"/><stop offset="1" stop-color="#4d3bd1" stop-opacity=".15"/></linearGradient>
+</defs>
+<g stroke-width="2.5" fill="none" stroke-dasharray="7 5" marker-end="url(#ah)" stroke="#8fa6ff" filter="url(#gl)">
+<path id="p1" class="flowA node" data-s="4" d="M180 300H258"/>
+<path id="p2" class="flowA node" data-s="4" d="M355 150V198" stroke="#2dd4bf"/>
+<path id="p3" class="flowA node" data-s="4" d="M355 470V402" stroke="#ff9f43"/>
+<path id="p4" class="flowA node" data-s="5" d="M450 300H538" stroke="#a78bfa"/>
+<path id="p5" class="flowA node" data-s="6" d="M710 300H758" stroke="#34d399"/>
+<g class="node" data-only="5"><path id="g1" class="flowA" d="M710 280C740 280 750 145 780 145" stroke="#34d399"/><path id="g2" class="flowA" d="M710 320C740 320 750 365 780 365" stroke="#34d399"/></g>
+</g>
+<path id="rq" d="M880 470V292" fill="none"/><path id="rs" d="M920 292V470" fill="none"/>
+<!-- files -->
+<g class="node pop float" data-s="2" id="nFiles"><rect x="30" y="200" width="150" height="200" rx="16" fill="#4da3ff22" stroke="#4da3ff" stroke-width="2" filter="url(#gl)"/>
+<text x="105" y="228" text-anchor="middle" fill="#4da3ff" font-weight="700" font-size="15">📁 Application Files</text>
+<g font-size="13" fill="#cfe5ff" font-family="monospace"><text x="48" y="275">📄 index.html</text><text x="48" y="315">🎨 style.css</text><text x="48" y="355">⚙️ script.js</text></g>
+<text x="105" y="388" text-anchor="middle" font-size="10" fill="#8fb8ee">(just normal files)</text></g>
+<!-- dockerfile -->
+<g class="node pop" data-s="3"><rect x="265" y="40" width="180" height="112" rx="14" fill="#2dd4bf1f" stroke="#2dd4bf" stroke-width="2" filter="url(#gl)"/>
+<text x="355" y="64" text-anchor="middle" fill="#2dd4bf" font-weight="700" font-size="15">📜 Dockerfile</text>
+<g font-family="monospace" font-size="12" fill="#c5fff4"><text x="282" y="92">FROM nginx</text><text x="282" y="112">COPY . /usr/share/nginx/html</text><text x="282" y="132" fill="#7fe9d8">(instructions only)</text></g></g>
+<!-- nginx base -->
+<g class="node pop" data-s="3"><rect x="265" y="470" width="180" height="90" rx="14" fill="#ff9f4322" stroke="#ff9f43" stroke-width="2" filter="url(#gl)"/>
+<text x="355" y="505" text-anchor="middle" fill="#ff9f43" font-weight="700" font-size="15">NGINX Base Image</text>
+<text x="355" y="530" text-anchor="middle" fill="#ffd8a8" font-size="12">official web server image</text></g>
+<!-- engine -->
+<g class="node pop" data-s="4"><rect x="258" y="198" width="194" height="204" rx="18" fill="#12204a" stroke="#8fa6ff" stroke-width="2" filter="url(#gl)"/>
+<text x="355" y="228" text-anchor="middle" fill="#c9d6ff" font-weight="700" font-size="15">🐳 Docker Engine</text>
+<text x="355" y="248" text-anchor="middle" fill="#9fb0dd" font-size="12">docker build</text>
+<g id="gear" style="transform-origin:355px:315px"><text x="355" y="330" text-anchor="middle" font-size="46" class="float">⚙️</text></g>
+<text id="stage" x="355" y="380" text-anchor="middle" fill="#ffe08a" font-size="11"></text></g>
+<!-- image -->
+<g class="node pop" data-s="5" id="nImg"><rect x="540" y="215" width="170" height="170" rx="16" fill="url(#gi)" stroke="#a78bfa" stroke-width="2" filter="url(#gl)"/>
+<text x="625" y="240" text-anchor="middle" fill="#a78bfa" font-weight="700" font-size="14">📦 Custom Docker Image</text>
+<g id="lay"><rect class="node" id="l1" x="556" y="340" width="138" height="30" rx="6" fill="#ff9f43" opacity=".85"/><text x="625" y="360" text-anchor="middle" font-size="12" fill="#2a1500">NGINX layer</text>
+<rect class="node" id="l2" x="556" y="302" width="138" height="30" rx="6" fill="#4da3ff"/><text x="625" y="322" text-anchor="middle" font-size="12" fill="#001a33">Website files layer</text>
+<rect class="node" id="l3" x="556" y="264" width="138" height="30" rx="6" fill="#2dd4bf"/><text x="625" y="284" text-anchor="middle" font-size="12" fill="#002a25">Dockerfile config</text></g>
+<text x="625" y="400" text-anchor="middle" font-size="11" fill="#cdbdff">blueprint – not running</text></g>
+<!-- ghost containers -->
+<g class="node" data-only="5"><rect x="780" y="110" width="150" height="70" rx="12" fill="#34d3991a" stroke="#34d399" stroke-dasharray="5 4"/><text x="855" y="150" text-anchor="middle" fill="#34d399" font-size="13">Container A</text>
+<rect x="780" y="330" width="150" height="70" rx="12" fill="#34d3991a" stroke="#34d399" stroke-dasharray="5 4"/><text x="855" y="370" text-anchor="middle" fill="#34d399" font-size="13">Container B</text>
+<text x="855" y="262" text-anchor="middle" fill="#9fb0dd" font-size="12">one image →</text><text x="855" y="280" text-anchor="middle" fill="#9fb0dd" font-size="12">many containers</text></g>
+<!-- container -->
+<g class="node pop" data-s="6" id="nCon"><rect x="760" y="110" width="200" height="290" rx="18" fill="#34d3991a" stroke="#34d399" stroke-width="2.5" filter="url(#gl)"/>
+<text x="860" y="138" text-anchor="middle" fill="#34d399" font-weight="700" font-size="15">🟩 Docker Container</text>
+<circle id="dot" cx="782" cy="132" r="6" fill="#44527f"/>
+<g id="ng" class="node pop" data-s="6"><rect x="785" y="170" width="150" height="120" rx="14" fill="#ff9f4328" stroke="#ff9f43" stroke-width="2" filter="url(#gl)"/>
+<text x="860" y="200" text-anchor="middle" fill="#ff9f43" font-weight="700" font-size="15">NGINX Web Server</text>
+<text x="860" y="226" text-anchor="middle" fill="#ffd8a8" font-size="12">running inside</text>
+<text id="ngs" x="860" y="258" text-anchor="middle" fill="#ffd8a8" font-size="12">serving website files</text></g>
+<text x="860" y="330" text-anchor="middle" fill="#a8f0d0" font-size="11">isolated environment</text>
+<text x="860" y="350" text-anchor="middle" fill="#a8f0d0" font-size="11">docker run -p 8080:80</text></g>
+<!-- browser -->
+<g class="node pop" data-s="7" id="nBr"><rect x="780" y="470" width="200" height="100" rx="14" fill="#fbbf2418" stroke="#fbbf24" stroke-width="2" filter="url(#gl)"/>
+<text x="880" y="500" text-anchor="middle" fill="#fbbf24" font-weight="700" font-size="15">🌐 Web Browser</text>
+<text x="880" y="525" text-anchor="middle" fill="#ffe9a8" font-size="12">localhost:8080</text>
+<text id="brs" x="880" y="550" text-anchor="middle" fill="#ffe9a8" font-size="12">waiting…</text></g>
+<text id="hs" x="1000" y="410" fill="#34d399" font-weight="700" font-size="15" opacity="0">HTTP 200 OK ✔</text>
+<g id="pk"></g>
+<g class="node" data-s="1" id="cap1"><text id="intro" x="550" y="590" text-anchor="middle" fill="#9fb0dd" font-size="13"></text></g>
+</svg></div>
+<div class="analogy" id="ana"></div>
+<div class="caps" id="caps"></div>
+<div class="cmds" id="cmds"></div>
+<div class="card" id="status"><b>Live status</b><div class="sl" id="sl"></div></div>
+<div class="card summ" id="summ"><h3 style="margin:0 0 8px">🎓 Final Learning Summary</h3>
+<div class="fl"><span style="color:#4da3ff">Files + Dockerfile</span><em>→</em><span style="color:#8fa6ff">Docker Build</span><em>→</em><span style="color:#a78bfa">Image</span><em>→</em><span style="color:#34d399">Docker Run</span><em>→</em><span style="color:#34d399">Container</span><em>→</em><span style="color:#ff9f43">NGINX inside</span><em>→</em><span style="color:#fbbf24">Website in Browser</span></div>
+<p style="margin:10px 0 0"><b>Dockerfile provides instructions.</b> · <b>Docker Build creates an Image.</b> · <b>Docker Run creates and starts a Container.</b><br><b style="color:#ff9f43">NGINX is the web server running inside the container.</b></p>
+<div class="foot">#Buildwithvinit | cloudmessanger</div></div>
+<div id="pv">
+<div class="card what"><h3>WHAT JUST HAPPENED?</h3><ol><li>Docker created a container from the custom image.</li><li>NGINX started inside that container.</li><li>The browser sent an HTTP request to NGINX.</li><li>NGINX processed it and served the website files.</li><li>The browser received the response and displayed the streaming landing page.</li></ol>
+<p style="margin:8px 0 0;font-size:13px;color:var(--mu)">This shows how Docker packages an application and runs it consistently inside a container.</p></div>
+<span class="lbl">LIVE WEBSITE PREVIEW – SERVED BY NGINX</span>
+<div class="site" id="site">
+<div class="nav"><span class="logo">NETFLUX</span>
+<a class="cur">Home</a><a>TV Shows</a><a>Movies</a><a>New &amp; Popular</a><a>My List</a>
+<div class="sp"><input id="q" placeholder="Titles, genres" aria-label="Search titles"><button class="ib" id="sb" aria-label="Search">🔍</button><button class="ib" aria-label="Notifications">🔔</button><span class="av" role="img" aria-label="Profile"></span></div></div>
+<div class="hero"><div><div class="cat">★ NETFLUX ORIGINAL · SCI-FI THRILLER</div><h4>NEON HORIZON</h4>
+<p>When the last city on Earth goes dark, one pilot chases a signal beyond the edge of the sky.</p>
+<button class="pb w" data-t="▶ Playing “Neon Horizon”…">▶ Play</button><button class="pb g" data-t="ℹ Neon Horizon · 2026 · 2h 8m · 16+ · Sci-Fi">ℹ More Info</button></div></div>
+<div class="rows" id="rows"></div>
+<div class="sfoot">Served from a Docker container by NGINX · #Buildwithvinit | cloudmessanger</div></div>
+<div class="card final" style="margin-top:12px">“The Docker container is running NGINX, and NGINX is serving the website to the browser. This is how Docker can package an application and run it consistently inside a container.”</div>
+</div>
+</main></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(RM)document.body.classList.add('rm');
+const S=[
+{n:"Understanding Docker",ba:"Ingredients, recipe and a bakery — you’ll meet them all. 🥐",
+c:["A glowing outline of the whole journey. Everything is dim because we haven’t met the parts yet.","Docker packs your app plus everything it needs into one portable box, so it works the same on every computer. That fixes “it works on my machine!”.","Containerization isolates an app with its dependencies using OS features. Packaged as an image, it runs identically on a laptop, server or cloud — great for developers and DevOps.","Watch the faint diagram of the full pipeline pulse. Next steps light up each part."],
+cm:[]},
+{n:"Application Files",ba:"Application files = ingredients 🥚 (the raw material).",
+c:["A blue folder holding index.html, style.css and script.js.","These are your normal website files: structure, looks and behaviour. They are not a Docker image — just ingredients waiting to be used.","Plain source files on disk. Docker only uses them later, as the build context, when an image is built.","The folder appears and the three files drop in."],cm:[]},
+{n:"Dockerfile & NGINX",ba:"Dockerfile = recipe 📜 · NGINX = the chef who will serve customers 👨‍🍳",
+c:["The teal Dockerfile (recipe) and the orange NGINX base image.","A Dockerfile is a recipe telling Docker how to prepare your package. FROM nginx means “start from the official NGINX web-server image”. Your files are added during the build — NGINX does not turn into a container.","FROM selects the base image; later instructions add files and settings. Result: NGINX base + app files + instructions → a custom image that contains both NGINX and your site.","Dockerfile and NGINX base image appear, ready to feed the build."],cm:[]},
+{n:"Docker Build",ba:"Docker build = preparation 🍞 — following the recipe with the ingredients.",
+c:["The Docker Engine reading the Dockerfile, mixing in the NGINX base image and your files.","Docker follows the recipe step by step, stacks the pieces into layers and produces a finished custom image.","docker build sends the build context to the engine, executes each instruction as a cached layer on top of the base image and tags the result as mywebsite.","Glowing lines feed the engine and the layers assemble. Replay to see the stages."],
+cm:[["docker build -t mywebsite .","Builds an image named mywebsite from the Dockerfile in the current folder (the build context).","[+] Building 3.2s (7/7) FINISHED\n => naming to docker.io/library/mywebsite"]]},
+{n:"Docker Image",ba:"Image = reusable prepared setup 📦 — one recipe result, many bakeries.",
+c:["The purple custom image and two container paths leaving it.","An image is a packaged template: your app and what it needs. It is not running. One image can create many containers.","Images are immutable, layered and stored locally; each container adds a thin writable layer on top.","Two dashed paths show one image producing two containers."],
+cm:[["docker images","Lists the images stored on this computer.","REPOSITORY   TAG     IMAGE ID      SIZE\nmywebsite    latest  3f2a9c1b7d    188MB\nnginx        latest  a7d0b1e2c9    188MB"]]},
+{n:"Docker Container",ba:"Container = running bakery 🏪 with NGINX serving customers.",
+c:["A green container created from the image, with NGINX running inside.","The image is the blueprint; the container is the running copy, an isolated space where NGINX serves your website files.","docker run creates a container from the image, starts NGINX, and -p 8080:80 forwards host port 8080 to container port 80.","The container appears and NGINX switches on (orange pulse)."],
+cm:[["docker run -d -p 8080:80 --name mycontainer mywebsite","Creates and starts a container. -d = background · -p 8080:80 = host port 8080 → container port 80 · --name = give it a name · mywebsite = the image.","9b1c4e7f2a6d…  (container ID)"],
+["docker ps","Shows containers that are running now.","CONTAINER ID  IMAGE      STATUS       PORTS                 NAMES\n9b1c4e7f2a6d  mywebsite  Up 5 sec     0.0.0.0:8080->80/tcp  mycontainer"],
+["docker ps -a","Shows all containers, including stopped ones.","9b1c4e7f2a6d  mywebsite  Exited (0) 1 min ago  mycontainer"],
+["docker stop mycontainer","Stops the running container.","mycontainer"],
+["docker start mycontainer","Starts an existing, stopped container again.","mycontainer"]]},
+{n:"Complete Docker Workflow",ba:"Customer 🧑 (browser) asks → chef (NGINX) in the running bakery serves the order.",
+c:["The whole pipeline connected, ending with the browser.","Files and Dockerfile → build → image → run → container → NGINX → browser. The browser asks, NGINX answers with the website.","The browser sends HTTP to host port 8080; Docker forwards it to port 80 in the container; NGINX returns 200 OK with the files.","A request travels to NGINX and the response returns. Then the site appears below."],cm:[]}];
+const SL=["Container Created","Container Running","NGINX Started","HTTP Request Received","HTTP 200 OK","Website Successfully Displayed"];
+let cur=1,maxSeen=1,timers=[],auto=null,shown=false,seq=0;
+const st=$('#steps');S.forEach((s,i)=>{const li=document.createElement('li');li.innerHTML=`<button aria-label="Step ${i+1}: ${s.n}"><span class="n"><span>${i+1}</span></span>${s.n}</button>`;li.firstChild.onclick=()=>go(i+1);st.appendChild(li)});
+$('#sl').innerHTML=SL.map(t=>`<div class="si"><i></i>${t}</div>`).join('');
+function later(f,ms){timers.push(setTimeout(f,RM?Math.min(ms,50):ms))}
+function clear(){timers.forEach(clearTimeout);timers=[];seq++;$('#pk').innerHTML=''}
+function pkt(id,col,dur,cb,mySeq){const p=$('#'+id),L=p.getTotalLength(),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',8);c.setAttribute('fill',col);c.setAttribute('filter','url(#gl)');$('#pk').appendChild(c);const t0=performance.now(),d=RM?60:dur;
+(function f(t){if(mySeq!==seq){c.remove();return}const k=Math.min(1,(t-t0)/d),pt=p.getPointAtLength(L*k);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);if(k<1)requestAnimationFrame(f);else{c.remove();cb&&cb()}})(t0)}
+function render(){
+document.querySelectorAll('#steps li').forEach((li,i)=>{li.className=i+1===cur?'act':i+1<maxSeen&&i+1!==cur?'done':''});
+const s=S[cur-1];$('#title').textContent=`Step ${cur} — ${s.n}`;$('#badge').textContent=`${cur} / 7`;$('#ana').textContent='🥖 Bakery analogy: '+s.ba;
+$('#caps').innerHTML=['What are we seeing?','Understand in simple English','Technical explanation','Watch the animation'].map((h,i)=>`<div class="card cap${i==3?' w':''}"><h3>${h}</h3><p>${s.c[i]}</p>${i==3&&cur>=4?'<button class="btn" style="margin-top:8px" id="rp" aria-label="Replay animation">↻ Replay</button>':''}</div>`).join('');
+$('#cmds').innerHTML=s.cm.map((c,i)=>`<div class="cmd"><div class="row"><code>${c[0]}</code><button class="btn" data-i="${i}" aria-label="Copy command ${c[0]}">Copy</button></div><small>${c[1]}</small><pre>${c[2]}</pre></div>`).join('');
+document.querySelectorAll('.cmd .btn').forEach(b=>b.onclick=()=>{const t=s.cm[b.dataset.i][0];(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{}).finally(()=>{b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy',1500)})});
+const r=$('#rp');if(r)r.onclick=()=>play();
+document.querySelectorAll('[data-s]').forEach(e=>e.classList.toggle('on',cur>=+e.dataset.s&&e.id!=='cap1'));
+document.querySelectorAll('[data-only]').forEach(e=>e.classList.toggle('on',cur===+e.dataset.only));
+$('#cap1').classList.toggle('on',cur===1);$('#intro').textContent=cur===1?'Files → Dockerfile → Build → Image → Run → Container → NGINX → Browser ✨':'';
+$('#status').classList.toggle('on',cur===7);$('#summ').classList.toggle('on',cur===7&&shown);
+$('#pv').classList.toggle('on',cur===7&&shown);
+$('#prev').disabled=cur===1;$('#next').disabled=cur===7;$('#stage').textContent='';
+['l1','l2','l3'].forEach(i=>$('#'+i).classList.toggle('on',cur>=5));
+$('#dot').setAttribute('fill',cur>=6?'#34d399':'#44527f');$('#brs').textContent='waiting…';$('#hs').setAttribute('opacity',0);$('#ng').style.filter='';
+if(cur===7&&shown){document.querySelectorAll('.si').forEach(e=>e.classList.add('on'));$('#brs').textContent='🎬 Website displayed';}
+}
+function go(n){clear();cur=Math.max(1,Math.min(7,n));maxSeen=Math.max(maxSeen,cur);render();play(true);if(cur===7&&auto){stopAuto()}scrollTo({top:0,behavior:RM?'auto':'smooth'})}
+function play(initial){
+const m=seq;
+if(cur===4){clear();const m2=seq;['l1','l2','l3'].forEach(i=>$('#'+i).classList.remove('on'));$('#nImg').classList.remove('on');$('#p4').classList.remove('on');
+const stg=["1 · Receive build command","2 · Read the Dockerfile","3 · Process instructions","4 · Use NGINX base image","5 · Add application files","6 · Assemble layers","7 · Image complete ✔"];
+stg.forEach((t,i)=>later(()=>{$('#stage').textContent=t;if(i==1)pkt('p2','#2dd4bf',700,0,m2);if(i==3)pkt('p3','#ff9f43',700,0,m2);if(i==4)pkt('p1','#4da3ff',700,0,m2);if(i==5){$('#nImg').classList.add('on');$('#l1').classList.add('on');later(()=>$('#l2').classList.add('on'),500);later(()=>$('#l3').classList.add('on'),1000)}if(i==6){$('#p4').classList.add('on');pkt('p4','#a78bfa',700,0,m2)}},i*900));}
+if(cur===6){clear();$('#nCon').classList.remove('on');$('#ng').classList.remove('on');later(()=>{$('#nCon').classList.add('on');pkt('p5','#34d399',600,0,seq)},300);later(()=>{$('#dot').setAttribute('fill','#34d399');$('#ng').classList.add('on');$('#ng').style.filter='drop-shadow(0 0 12px #ff9f43)'},1400)}
+if(cur===7){clear();const m3=seq;shown=false;$('#pv').classList.remove('on');$('#summ').classList.remove('on');document.querySelectorAll('.si').forEach(e=>e.classList.remove('on'));
+const on=i=>document.querySelectorAll('.si')[i].classList.add('on');
+later(()=>on(0),300);later(()=>{on(1);$('#dot').setAttribute('fill','#34d399')},1200);later(()=>{on(2);$('#ng').style.filter='drop-shadow(0 0 14px #ff9f43)'},2100);
+later(()=>{$('#brs').textContent='GET / HTTP/1.1';pkt('rq','#fbbf24',1200,0,m3)},3000);
+later(()=>{on(3);$('#ngs').textContent='processing request…'},4300);
+later(()=>{on(4);$('#hs').setAttribute('opacity',1);$('#ngs').textContent='serving website files'},5200);
+later(()=>{$('#brs').textContent='receiving…';pkt('rs','#34d399',1200,0,m3)},5800);
+later(()=>{on(5);$('#brs').textContent='🎬 Website displayed';shown=true;$('#pv').classList.add('on');$('#summ').classList.add('on');if(!initial||true)$('#pv').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})},7200)}
+}
+function stopAuto(){clearInterval(auto);auto=null;$('#auto').textContent='▶ Auto-play';$('#auto').setAttribute('aria-pressed','false')}
+$('#auto').onclick=()=>{if(auto){stopAuto();return}if(cur===7)go(1);$('#auto').textContent='⏸ Pause';$('#auto').setAttribute('aria-pressed','true');auto=setInterval(()=>{if(cur<7)go(cur+1);else stopAuto()},5000)};
+$('#next').onclick=()=>go(cur+1);$('#prev').onclick=()=>go(cur-1);
+$('#reset').onclick=()=>{stopAuto();shown=false;maxSeen=1;go(1)};
+addEventListener('keydown',e=>{if(/INPUT/.test(e.target.tagName))return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+// website
+const R=[["Trending Now",["Midnight Orchard","Iron Tides","Paper Moon","Glass Kingdom","Echo Valley","Saffron Skies","Red Monsoon","Static"]],["Popular on Netflux",["The Last Lantern","Velvet Run","Hollow Crown","Mumbai Nights","Orbit 9","Salt & Smoke","Wild Circuit","Dust Bowl"]],["Netflux Originals",["Neon Horizon","Lotus Protocol","Afterglow","Black Harbor","Ember Court","Skyline Heist","Ghost Train","Monsoon Code"]],["Action & Adventure",["Rogue Meridian","Thunder Pass","Steel Falcon","Desert Wolves","Crimson Dive","Final Ascent","Tiger Line","Zero Hour"]],["Continue Watching",["Hollow Crown","Echo Valley","Orbit 9","Black Harbor","Static"]],["Top 10 in India Today",["Mumbai Nights","Red Monsoon","Saffron Skies","Lotus Protocol","Monsoon Code","Tiger Line","Velvet Run","Zero Hour","Iron Tides","Afterglow"]]];
+function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h}
+$('#rows').innerHTML=R.map(([t,a],ri)=>`<div class="rw"><h5>${t}</h5><button class="arr l" aria-label="Scroll left">‹</button><div class="tr">${a.map((x,i)=>{const h=hue(x);return `<button class="po" data-name="${x}" data-t="▶ ${x} — play or press More Info" style="background:linear-gradient(165deg,hsl(${h} 75% 42%),hsl(${(h+50)%360} 70% 14%))">${ri==5?`<span class="rk">${i+1}</span>`:''}<span class="pl">▶</span><b>${x.toUpperCase()}</b>${ri==4?`<span class="bar" style="width:${25+i*13}%"></span>`:''}</button>`}).join('')}</div><button class="arr r" aria-label="Scroll right">›</button></div>`).join('');
+document.querySelectorAll('.rw').forEach(w=>{const t=w.querySelector('.tr');w.querySelector('.l').onclick=()=>t.scrollBy({left:-400});w.querySelector('.r').onclick=()=>t.scrollBy({left:400})});
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2200)}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>toast(b.dataset.t));
+document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>{document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('cur'));a.classList.add('cur');toast('Browsing: '+a.textContent)});
+$('#sb').onclick=()=>{$('#q').classList.toggle('o');$('#q').focus()};
+$('#q').oninput=e=>{const v=e.target.value.toLowerCase();document.querySelectorAll('.po').forEach(p=>p.style.display=p.dataset.name.toLowerCase().includes(v)?'':'none')};
+// stars
+(function(){const c=$('#stars'),x=c.getContext('2d');let w,h,P=[];function rs(){w=c.width=innerWidth;h=c.height=innerHeight;P=Array.from({length:Math.min(140,w/9|0)},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.3,p:Math.random()*6,c:['#fff','#a78bfa','#4da3ff','#2dd4bf'][Math.random()*4|0]}))}
+function d(t){x.clearRect(0,0,w,h);P.forEach(s=>{x.globalAlpha=RM?.6:.3+.7*Math.abs(Math.sin(t/1200+s.p));x.fillStyle=s.c;x.beginPath();x.arc(s.x,s.y-(RM?0:(t/60*s.r)%h*0)+0,s.r,0,7);x.fill();if(!RM){s.y-=.08*s.r;if(s.y<0)s.y=h}});if(!RM)requestAnimationFrame(d)}
+rs();addEventListener('resize',rs);requestAnimationFrame(d)})();
+render();
+</script></body></html>
